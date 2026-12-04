@@ -1,0 +1,10 @@
+POST http://127.0.0.1:8000/api/analyze/
+Content-Type: application/json
+
+{
+  "origin": "Hyderabad, Telangana, India",
+  "destination": "Bengaluru, Karnataka, India",
+  "departure_time": "2026-12-05T10:00:00Z",
+  "load_weight": 25000,
+  "checkpoint_interval": 25
+}
