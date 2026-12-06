@@ -1,6 +1,4 @@
-
-const API_BASE = "https://weather-truck-routing-mfg5-5i969j7sd-developer-061d.vercel.app";
-
+const API_BASE = "https://weather-truck-routing-mfg5-jzoblt3f3-developer-061d.vercel.app";
 function parseApiError(payload, fallback) {
   if (!payload || typeof payload !== "object") return fallback;
   if (typeof payload.error === "string" && payload.error) return payload.error;
