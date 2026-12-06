@@ -1,5 +1,15 @@
 from rest_framework import serializers
+from django.contrib.auth.models import User
 from .models import RouteResult, Trip
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Serializer for user info."""
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "first_name", "last_name"]
+        read_only_fields = fields
 
 
 class RouteResultSerializer(serializers.ModelSerializer):
@@ -51,6 +61,7 @@ class TripSerializer(serializers.ModelSerializer):
             "routes_count",
             "recommended_route",
             "recommended_summary",
+            "user",
         ]
 
     def get_routes_count(self, obj):
@@ -103,3 +114,8 @@ class TripSerializer(serializers.ModelSerializer):
         if not value.strip():
             raise serializers.ValidationError("Destination is required.")
         return value.strip()
+
+    def create(self, validated_data):
+        # Automatically assign the current user to the trip
+        validated_data["user"] = self.context["request"].user
+        return super().create(validated_data)

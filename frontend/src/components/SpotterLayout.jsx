@@ -1,5 +1,6 @@
 import React from "react";
-import { History, Navigation } from "lucide-react";
+import { History, Navigation, LogOut, User } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 export default function SpotterLayout({
   activeTab,
@@ -8,6 +9,8 @@ export default function SpotterLayout({
   apiStatus,
   children,
 }) {
+  const { user, logout, isAuthenticated } = useAuth();
+
   const statusLabel =
     apiStatus === "online"
       ? "Backend Connected"
@@ -70,6 +73,26 @@ export default function SpotterLayout({
                 <span className="spotter-tab-count">{historyCount}</span>
               </button>
             </nav>
+
+            <div className="spotter-user-menu">
+              {isAuthenticated && user && (
+                <div className="user-info">
+                  <div className="user-avatar">
+                    <User size={16} />
+                  </div>
+                  <span className="user-email">{user.email}</span>
+                  <button
+                    type="button"
+                    className="logout-btn"
+                    onClick={logout}
+                    title="Sign out"
+                    aria-label="Sign out"
+                  >
+                    <LogOut size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className="api-status-pill" title="Django REST API status">
               <span className={`api-status-dot ${apiStatus}`} />

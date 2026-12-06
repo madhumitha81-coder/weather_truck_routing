@@ -12,6 +12,8 @@ import RouteMap from "./components/RouteMap";
 import RouteComparisonCards from "./components/RouteComparisonCards";
 import CheckpointBreakdown from "./components/CheckpointBreakdown";
 import TripHistoryPanel from "./components/TripHistoryPanel";
+import LoginPage from "./components/LoginPage";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import {
   analyzeTrip,
   checkApiHealth,
@@ -20,7 +22,8 @@ import {
 } from "./services/api";
 import { formatArrivalTime, getDefaultDepartureLocal } from "./utils/risk";
 
-export default function App() {
+function AppContent() {
+  const { accessToken, isAuthenticated, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState("planner");
   const [apiStatus, setApiStatus] = useState("checking");
 
@@ -44,9 +47,10 @@ export default function App() {
   const [error, setError] = useState("");
 
   const loadHistory = useCallback(async () => {
+    if (!accessToken) return [];
     setHistoryLoading(true);
     try {
-      const data = await fetchTripHistory();
+      const data = await fetchTripHistory(accessToken);
       setHistory(Array.isArray(data) ? data : []);
       return Array.isArray(data) ? data : [];
     } catch {
@@ -54,13 +58,14 @@ export default function App() {
     } finally {
       setHistoryLoading(false);
     }
-  }, []);
+  }, [accessToken]);
 
   const handleLoadTripDetail = useCallback(async (tripId) => {
+    if (!accessToken) return;
     setLoadingTripId(tripId);
     setError("");
     try {
-      const detail = await fetchTripDetail(tripId);
+      const detail = await fetchTripDetail(tripId, accessToken);
       setTripResult(detail);
       setSelectedRouteIndex(0);
       setSelectedCheckpoint(null);
@@ -70,7 +75,7 @@ export default function App() {
     } finally {
       setLoadingTripId(null);
     }
-  }, []);
+  }, [accessToken]);
 
   useEffect(() => {
     let active = true;
@@ -82,16 +87,18 @@ export default function App() {
         if (active) setApiStatus("offline");
       });
 
-    loadHistory().then((items) => {
-      if (active && items.length > 0 && !tripResult) {
-        handleLoadTripDetail(items[0].id);
-      }
-    });
+    if (isAuthenticated) {
+      loadHistory().then((items) => {
+        if (active && items.length > 0 && !tripResult) {
+          handleLoadTripDetail(items[0].id);
+        }
+      });
+    }
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAuthenticated, loadHistory, handleLoadTripDetail, tripResult]);
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -118,6 +125,7 @@ export default function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!accessToken) return;
     setAnalyzing(true);
     setError("");
 
@@ -135,7 +143,7 @@ export default function App() {
         checkpoint_interval: Number(form.checkpoint_interval),
       };
 
-      const result = await analyzeTrip(payload);
+      const result = await analyzeTrip(payload, accessToken);
       setTripResult(result);
       setSelectedRouteIndex(0);
       setSelectedCheckpoint(null);
@@ -157,6 +165,25 @@ export default function App() {
   const departureDisplay = tripResult?.departure_time
     ? formatArrivalTime(tripResult.departure_time)
     : null;
+
+  if (authLoading) {
+    return (
+      <SpotterLayout
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        historyCount={0}
+        apiStatus={apiStatus}
+      >
+        <div className="loading-screen">
+          <div className="loader" />
+        </div>
+      </SpotterLayout>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   return (
     <SpotterLayout
@@ -258,5 +285,13 @@ export default function App() {
         </div>
       )}
     </SpotterLayout>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

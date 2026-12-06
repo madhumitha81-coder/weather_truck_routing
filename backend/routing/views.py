@@ -1,16 +1,19 @@
 import requests
 from django.db import transaction
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Trip
 from .route_service import analyze_routes
-from .serializers import RouteResultSerializer, TripSerializer
+from .serializers import RouteResultSerializer, TripSerializer, UserSerializer
 
 
 class HomeView(APIView):
     """Health check endpoint for the Weather-Aware Truck Routing API."""
+
+    permission_classes = []
 
     def get(self, request):
         return Response({
@@ -19,11 +22,23 @@ class HomeView(APIView):
         })
 
 
+class UserDetailView(APIView):
+    """Return the authenticated user's information."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        serializer = UserSerializer(request.user)
+        return Response(serializer.data)
+
+
 class AnalyzeTripView(APIView):
     """Validate a trip, fetch/score routes, persist results, and return ranking."""
 
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
-        serializer = TripSerializer(data=request.data)
+        serializer = TripSerializer(data=request.data, context={"request": request})
 
         if not serializer.is_valid():
             return Response(
@@ -74,25 +89,30 @@ class AnalyzeTripView(APIView):
 
 
 class TripHistoryView(APIView):
-    """Return previously analyzed trips ordered from newest to oldest."""
+    """Return previously analyzed trips for the authenticated user."""
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         trips = (
-            Trip.objects.prefetch_related("routes")
+            Trip.objects.filter(user=request.user)
+            .prefetch_related("routes")
             .filter(routes__isnull=False)
             .distinct()
             .order_by("-created_at")
         )
-        serializer = TripSerializer(trips, many=True)
+        serializer = TripSerializer(trips, many=True, context={"request": request})
         return Response(serializer.data)
 
 
 class TripDetailView(APIView):
     """Return full route analysis and checkpoint data for a single stored trip."""
 
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, trip_id):
         try:
-            trip = Trip.objects.get(id=trip_id)
+            trip = Trip.objects.get(id=trip_id, user=request.user)
         except Trip.DoesNotExist:
             return Response(
                 {"error": "Trip not found"},

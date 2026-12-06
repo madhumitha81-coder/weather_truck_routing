@@ -21,12 +21,18 @@ function parseApiError(payload, fallback) {
   return fieldMessages.length ? fieldMessages.join(" · ") : fallback;
 }
 
-async function requestJson(path, options = {}) {
+async function requestJson(path, options = {}, accessToken = null) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
+    headers,
     ...options,
   });
 
@@ -51,17 +57,41 @@ export function checkApiHealth() {
   return requestJson("/");
 }
 
-export function analyzeTrip(tripPayload) {
+export function analyzeTrip(tripPayload, accessToken) {
   return requestJson("/api/analyze/", {
     method: "POST",
     body: JSON.stringify(tripPayload),
+  }, accessToken);
+}
+
+export function fetchTripHistory(accessToken) {
+  return requestJson("/api/trips/", {}, accessToken);
+}
+
+export function fetchTripDetail(tripId, accessToken) {
+  return requestJson(`/api/trips/${tripId}/`, {}, accessToken);
+}
+
+export function fetchUserInfo(accessToken) {
+  return requestJson("/api/user/", {}, accessToken);
+}
+
+export function googleLogin(credential) {
+  return requestJson("/api/auth/social/google/", {
+    method: "POST",
+    body: JSON.stringify({ id_token: credential }),
   });
 }
 
-export function fetchTripHistory() {
-  return requestJson("/api/trips/");
+export function logoutUser(accessToken) {
+  return requestJson("/api/auth/logout/", {
+    method: "POST",
+  }, accessToken);
 }
 
-export function fetchTripDetail(tripId) {
-  return requestJson(`/api/trips/${tripId}/`);
+export function refreshToken(refreshToken) {
+  return requestJson("/api/auth/token/refresh/", {
+    method: "POST",
+    body: JSON.stringify({ refresh: refreshToken }),
+  });
 }
