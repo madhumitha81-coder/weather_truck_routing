@@ -1,4 +1,5 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+
+const API_BASE = "https://weather-truck-routing-mfg5-5i969j7sd-developer-061d.vercel.app";
 
 function parseApiError(payload, fallback) {
   if (!payload || typeof payload !== "object") return fallback;
