@@ -124,9 +124,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://weather-truck-routing-t85d-52sodgi1l-developer-061d.vercel.app",
+    "https://weather-truck-routing-z1rk-teal.vercel.app",
 ]
-
 CORS_ALLOW_ALL_ORIGINS = True
 
 
