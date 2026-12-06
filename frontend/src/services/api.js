@@ -1,4 +1,7 @@
-const API_BASE = "https://weather-truck-routing-mfg5-jzoblt3f3-developer-061d.vercel.app";
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
 function parseApiError(payload, fallback) {
   if (!payload || typeof payload !== "object") return fallback;
   if (typeof payload.error === "string" && payload.error) return payload.error;
@@ -24,6 +27,7 @@ async function requestJson(path, options = {}) {
   });
 
   let data = null;
+
   try {
     data = await response.json();
   } catch {
@@ -44,16 +48,16 @@ export function checkApiHealth() {
 }
 
 export function analyzeTrip(tripPayload) {
-  return requestJson("/analyze/", {
+  return requestJson("/api/analyze/", {
     method: "POST",
     body: JSON.stringify(tripPayload),
   });
 }
 
 export function fetchTripHistory() {
-  return requestJson("/trips/");
+  return requestJson("/api/trips/");
 }
 
 export function fetchTripDetail(tripId) {
-  return requestJson(`/trips/${tripId}/`);
+  return requestJson(`/api/trips/${tripId}/`);
 }
