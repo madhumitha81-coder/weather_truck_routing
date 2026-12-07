@@ -103,7 +103,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 
 # Sites framework (required for allauth)
-SITE_ID = 2
+SITE_ID = 1
 
 
 # Allauth settings
